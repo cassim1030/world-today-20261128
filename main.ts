@@ -6,10 +6,19 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { copyFileSync } from 'node:fs';
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const outPath = join(outDir, 'entry.png');
+copyFileSync(new URL('./entry.png', import.meta.url), outPath);
+
+// Verify the copy landed: the output must exist and match the source byte for byte in size,
+// otherwise the gate would see a truncated or missing picture.
+const srcBytes = statSync(new URL('./entry.png', import.meta.url)).size;
+const outBytes = statSync(outPath).size;
+if (outBytes !== srcBytes) throw new Error(`entry.png copy mismatch: source ${srcBytes} bytes, output ${outBytes} bytes`);
+console.log(`entry.png copied to ${outPath} (${outBytes} bytes)`);
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.
